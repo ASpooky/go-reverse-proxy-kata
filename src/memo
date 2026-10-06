@@ -1,0 +1,62 @@
+go-reverse-proxy-kata
+
+利用方法：
+　cliからlaunchすることができる。
+
+機能：
+　- log
+    ホワイトリストなどで許可したリクエストを傍受してログに残す。
+
+次のマイルストーン：
+　1. TDD：method=CONNECT でリクエストしたら、本来ほしかったサーバの body が取れるテストを実装する
+　　（宛先は httptest.NewTLSServer、プロキシ経由の client.Get で本文を確認する）
+　2. 再びキャッチアップ
+
+スケジュール：
+　1. CONNECT の実装
+　　- WSL を踏まえて、ネットワーク層で何が起きるかを理解する
+　　　（localhost の [::1]:8080 を wslrelay.exe が LISTEN している件、IPv4/IPv6 の解決順など）
+　　- CONNECT リクエストの流れを理解する（なぜ ServeMux で 404 になるか、Hijack とトンネルの仕組み）
+　　- テストを拡充しながら Red → Green で実装する
+　　　（mux 経由の統合テスト：プロキシ経由の HTTPS GET が通ること）
+　2. Windows レジストリに再登録して動作確認
+　　- ProxyServer の値を見直す（https:// を外す、127.0.0.1 を使う）
+　　- HTTPS リクエスト・HTTP リクエストの両方がサーバーのログに出ることを確認する
+　3. 元の host への転送とレスポンスの返却
+　　- リクエストを元の host に送り、レスポンスをクライアントへ返す
+　　- ブラウザが問題なく動く状態にする
+　　- ※まだ解像度が低く言語化できていない。調べながら進める
+　　　（候補：hop-by-hop ヘッダーの除去、X-Forwarded-For、ストリーミング、httputil.ReverseProxy の実装）
+
+その先：
+　- ALB（ラウンドロビン、ヘルスチェック、状態の排他制御）
+　- キャッシュ（Cache-Control、キャッシュキー、TTL）
+
+学習資料（CONNECT のキャッチアップ）：
+　仕様
+　　- RFC 9110 9.3.6 CONNECT（メソッドの定義、2xx が返ったらトンネル開始）
+　　　https://www.rfc-editor.org/rfc/rfc9110#section-9.3.6
+　　- RFC 9112 3.2 request-target（CONNECT の authority-form / プロキシ宛 HTTP の absolute-form）
+　　　https://www.rfc-editor.org/rfc/rfc9112#section-3.2.3
+　概要をつかむ
+　　- MDN CONNECT
+　　　https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/CONNECT
+　　- MDN Proxy servers and tunneling（フォワード/リバースプロキシ、トンネルの全体像）
+　　　https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Proxy_servers_and_tunneling
+　Go で書く
+　　- Eli Bendersky「Go and Proxy Servers」Part 1（HTTP プロキシ）/ Part 2（HTTPS プロキシ、CONNECT + Hijack）
+　　　https://eli.thegreenplace.net/2022/go-and-proxy-servers-part-1-http-proxies/
+　　　https://eli.thegreenplace.net/2022/go-and-proxy-servers-part-2-https-proxies/
+　　- net/http Hijacker（接続を奪って net.Conn を得る）
+　　　https://pkg.go.dev/net/http#Hijacker
+　　- net/http ServeMux（CONNECT のパターンマッチの扱い）
+　　　https://pkg.go.dev/net/http#ServeMux
+　　- net/http/httptest（NewServer / NewTLSServer / NewRecorder）
+　　　https://pkg.go.dev/net/http/httptest
+　　- elazarl/goproxy（Go 製フォワードプロキシの実装例。答え合わせ用）
+　　　https://github.com/elazarl/goproxy
+　環境まわり
+　　- WSL のネットワーク（localhost 転送、wslrelay の正体）
+　　　https://learn.microsoft.com/en-us/windows/wsl/networking
+　　- Chromium のプロキシ設定の解釈（ProxyServer に https:// を付けたときの意味など）
+　　　https://chromium.googlesource.com/chromium/src/+/HEAD/net/docs/proxy.md
